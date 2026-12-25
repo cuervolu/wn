@@ -89,12 +89,6 @@ tasks:
     cmds:
       - pnpm preview
 
-  docs:start:
-    desc: "Sirve la salida estática generada en .output/public"
-    dir: docs
-    cmds:
-      - pnpm start
-
   docs:check:
     desc: "Chequeo de tipos y generación MDX de la app de docs"
     dir: docs
@@ -142,21 +136,43 @@ tasks:
   # Changelog
 
   changelog:
-    desc: "Genera CHANGELOG.md con git-cliff"
+    desc: "Agrega la versión nueva a CHANGELOG.md sin tocar las anteriores. Uso: task changelog -- v0.4.0"
+    preconditions:
+      - &version_en_args
+        sh: '[ -n "{{.CLI_ARGS}}" ]'
+        msg: "Falta la versión. Ejemplo: task {{.TASK}} -- v0.4.0"
+      - &git_cliff_instalado
+        sh: command -v git-cliff
+        msg: "Falta git-cliff. Instálalo con: cargo install git-cliff"
+      - sh: '! grep -qF "## [{{trimPrefix "v" .CLI_ARGS}}]" CHANGELOG.md'
+        msg: "CHANGELOG.md ya tiene la sección {{.CLI_ARGS}}."
+    env: &github_token
+      # Evita el límite de la API de GitHub, de donde salen los autores.
+      GITHUB_TOKEN:
+        sh: gh auth token
     cmds:
-      - git cliff -o CHANGELOG.md {{.CLI_ARGS}}
+      - git-cliff --unreleased --tag {{.CLI_ARGS}} --prepend CHANGELOG.md
 
   changelog:preview:
-    desc: "Previsualiza el changelog sin escribir al archivo"
+    desc: "Muestra los cambios sin publicar, sin escribir en CHANGELOG.md"
+    preconditions:
+      - *git_cliff_instalado
+    env: *github_token
     cmds:
-      - git cliff {{.CLI_ARGS}}
-
-  changelog:unreleased:
-    desc: "Muestra solo los cambios no publicados"
-    cmds:
-      - git cliff --unreleased
+      - git-cliff --unreleased {{.CLI_ARGS}}
 
   # Release
+
+  release:notes:
+    desc: "Muestra las notas que publicará dist, sin publicar nada. Uso: task release:notes -- v0.4.0"
+    silent: true
+    set: [ pipefail ]
+    preconditions:
+      - *version_en_args
+      - sh: 'grep -qF "## [{{trimPrefix "v" .CLI_ARGS}}]" CHANGELOG.md'
+        msg: "CHANGELOG.md no tiene la sección {{.CLI_ARGS}}. Créala con: task changelog -- {{.CLI_ARGS}}"
+    cmds:
+      - dist plan --tag {{.CLI_ARGS}} --output-format=json | jq -r '"# " + .announcement_title + "\n\n" + .announcement_github_body'
 
   release:
     desc: "Script de release en Linux/macOS — uso: task release -- create v0.2.1"
