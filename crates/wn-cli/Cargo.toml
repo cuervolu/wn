@@ -2,6 +2,7 @@
 name = "wn-cli"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 description = "CLI y REPL para el intérprete de lenguaje de programación WN++"
 repository.workspace = true
 license.workspace = true

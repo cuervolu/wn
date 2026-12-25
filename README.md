@@ -103,7 +103,7 @@ El flujo completo (lexer, parser, AST, compilador a bytecode y VM) está impleme
 
 ## Construir desde el código fuente
 
-Si quieres compilar WN++ tú mismo necesitas [Rust](https://rustup.rs) 1.80 o superior.
+Si quieres compilar WN++ tú mismo necesitas [Rust](https://rustup.rs) 1.95 o superior.
 
 ```sh
 git clone https://github.com/cuervolu/wn
