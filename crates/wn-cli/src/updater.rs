@@ -52,6 +52,10 @@ fn configure_updater(current: &str, force: bool) -> self_update::backends::githu
         .show_download_progress(true)
         .current_version(current)
         .no_confirm(force);
+    // cargo-dist anida el binario en los .tar.gz, pero no en el .zip de Windows.
+    if cfg!(not(windows)) {
+        updater.bin_path_in_archive("wn-cli-{{ target }}/{{ bin }}");
+    }
     updater
 }
 
