@@ -167,9 +167,10 @@ impl Chunk {
             Ok(op) => match op {
                 OpCode::Constante => self.fmt_constante(f, offset),
 
-                OpCode::DefinirGlobal | OpCode::ObtenerGlobal | OpCode::AsignarGlobal => {
-                    self.fmt_u16_con_nombre(f, op, offset)
-                }
+                OpCode::DefinirGlobal
+                | OpCode::DefinirGlobalDuro
+                | OpCode::ObtenerGlobal
+                | OpCode::AsignarGlobal => self.fmt_u16_con_nombre(f, op, offset),
                 OpCode::Importar => self.fmt_importar(f, offset),
                 OpCode::ObtenerPath => self.fmt_u16_con_nombre(f, op, offset),
 
