@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { lessonStore } from '$lib/stores/lesson.svelte';
+	import { lessonStore } from '#lib/stores/lesson.svelte.ts';
 </script>
 
 <div class="editor-panel__stdin">

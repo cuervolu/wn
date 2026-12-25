@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { redirect } from '@sveltejs/kit';
 	import { resolve } from '$app/paths';
-	import manifest from '$lib/content';
+	import manifest from '#lib/content/index.ts';
 
 	const first = manifest[0];
 	if (first) {

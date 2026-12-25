@@ -6,28 +6,28 @@
 	"scripts": {
 		"dev": "vite dev",
 		"build": "vite build",
-		"preview": "pnpm run build && wrangler dev",
+		"preview": "pnpm run build && vite preview",
 		"prepare": "svelte-kit sync || echo ''",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-		"check:types": "wrangler types --check",
-		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"check": "cf workers types && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check:watch": "cf workers types && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write .",
-		"gen": "pnpm run build && wrangler types",
-		"deploy": "pnpm run build && wrangler deploy",
-		"cf-typegen": "pnpm run build && wrangler types"
+		"deploy": "pnpm run build && cf deploy --prebuilt",
+		"cf-typegen": "cf workers types"
 	},
 	"devDependencies": {
 		"@eslint/compat": "^2.1.1",
 		"@eslint/js": "^10.0.1",
 		"@skeletonlabs/skeleton": "^4.15.2",
 		"@skeletonlabs/skeleton-svelte": "^4.15.2",
-		"@sveltejs/adapter-cloudflare": "^7.2.10",
-		"@sveltejs/kit": "^2.70.4",
+		"@sveltejs/adapter-cloudflare": "^10.1.0",
+		"@sveltejs/kit": "^3.7.0",
+		"@sveltejs/load-config": "^0.2.2",
 		"@sveltejs/vite-plugin-svelte": "^7.4.0",
 		"@tailwindcss/typography": "^0.5.20",
 		"@tailwindcss/vite": "^4.3.5",
 		"@types/node": "^24.19.5",
+		"cf": "^1.4.0",
 		"eslint": "^10.17.0",
 		"eslint-config-prettier": "^10.2.0",
 		"eslint-plugin-svelte": "^3.24.1",
@@ -42,8 +42,7 @@
 		"tailwindcss": "^4.3.5",
 		"typescript": "^6.0.3",
 		"typescript-eslint": "^8.77.0",
-		"vite": "^8.4.6",
-		"wrangler": "^4.177.0"
+		"vite": "^8.4.6"
 	},
 	"dependencies": {
 		"@codemirror/commands": "^6.11.2",
@@ -59,5 +58,8 @@
 		"@lucide/svelte": "^1.96.0",
 		"codemirror": "^6.0.2",
 		"paneforge": "^1.0.2"
+	},
+	"imports": {
+		"#lib/*": "./src/lib/*"
 	}
 }

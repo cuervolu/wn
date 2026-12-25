@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Play from '@lucide/svelte/icons/play';
-	import { outputStore } from '$lib/stores/output.svelte';
+	import { outputStore } from '#lib/stores/output.svelte.ts';
 
 	function outputLines(salida: string): string[] {
 		if (salida === '') return [];

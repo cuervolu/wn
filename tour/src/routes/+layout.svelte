@@ -1,10 +1,10 @@
 <script lang="ts">
 	import './layout.css';
-	import favicon from '$lib/assets/favicon.svg';
+	import favicon from '#lib/assets/favicon.svg';
 	import '@fontsource-variable/fredoka/wght.css';
 	import '@fontsource-variable/space-grotesk/wght.css';
 	import '@fontsource-variable/jetbrains-mono/wght.css';
-	import { themeStore } from '$lib/stores/theme.svelte';
+	import { themeStore } from '#lib/stores/theme.svelte.ts';
 	$effect(() => {
 		document.documentElement.setAttribute('data-theme', themeStore.current);
 	});

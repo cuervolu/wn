@@ -2,8 +2,8 @@
 	import { resolve } from '$app/paths';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
-	import type { Lesson } from '$lib/content';
-	import manifest from '$lib/content';
+	import type { Lesson } from '#lib/content/index.ts';
+	import manifest from '#lib/content/index.ts';
 
 	let { lesson }: { lesson: Lesson } = $props();
 

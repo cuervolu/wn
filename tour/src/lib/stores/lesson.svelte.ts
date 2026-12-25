@@ -1,6 +1,6 @@
 import { untrack } from 'svelte';
-import type { Lesson } from '$lib/content';
-import { outputStore } from '$lib/stores/output.svelte';
+import type { Lesson } from '#lib/content/index.ts';
+import { outputStore } from '#lib/stores/output.svelte.ts';
 
 function createLessonStore() {
 	let activeLesson = $state<Lesson | null>(null);

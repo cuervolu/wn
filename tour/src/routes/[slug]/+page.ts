@@ -1,7 +1,7 @@
 import type { EntryGenerator, PageLoad } from './$types';
 import type { SvelteComponent } from 'svelte';
 import { error } from '@sveltejs/kit';
-import manifest from '$lib/content';
+import manifest from '#lib/content/index.ts';
 
 export const prerender = true;
 export const entries: EntryGenerator = () => {
