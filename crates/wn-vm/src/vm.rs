@@ -1982,6 +1982,56 @@ mod tests {
     }
 
     #[test]
+    fn funcion_anidada_puede_llamarse_a_si_misma() {
+        let vm = run_src(
+            "pega factorial(n) {
+                pega ir(i, acc) {
+                    cachai (i == 0) { acc } si no { ir(i - 1, acc * i) }
+                }
+                ir(n, 1)
+            }
+            wea r = factorial(5)
+            wea en_bloque = 0
+            cachai (verdad) {
+                pega contar(n) { cachai (n == 0) { 0 } si no { 1 + contar(n - 1) } }
+                en_bloque = contar(3)
+            }",
+        );
+        assert_eq!(vm.globals["r"], Value::Numero(120.0));
+        assert_eq!(vm.globals["en_bloque"], Value::Numero(3.0));
+    }
+
+    #[test]
+    fn funcion_anidada_recursiva_funciona_despues_de_salir_de_su_scope() {
+        let mut vm = VM::new();
+        exec_src(
+            &mut vm,
+            "pega crear(paso) {
+                pega bajar(n) { cachai (n <= 0) { n } si no { bajar(n - paso) } }
+                bajar
+            }
+            wea f = crear(2)",
+        );
+        vm.collect_garbage();
+        exec_src(&mut vm, "wea r = f(5)");
+        assert_eq!(vm.globals["r"], Value::Numero(-1.0));
+    }
+
+    #[test]
+    fn funcion_anidada_recursiva_sobrevive_al_gc_al_crearse() {
+        let vm = run_src(
+            "pega f(n) {
+                pega bajar(i) { cachai (i == 0) { 0 } si no { 1 + bajar(i - 1) } }
+                bajar(n)
+            }
+            wea total = 0
+            wea i = 0
+            mientras (i < 500) { total = total + f(3)\n i = i + 1 }",
+        );
+        assert_eq!(vm.globals["total"], Value::Numero(1500.0));
+    }
+
+    #[test]
     fn gc_sweep_limpia_temporales_inaccesibles() {
         let mut vm =
             run_src("wea viva = [1]\ncachai (verdad) { wea tmp = [2, 3]\nwea otro = {\"x\": 9} }");

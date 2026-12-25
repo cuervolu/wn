@@ -351,12 +351,15 @@ impl Compiler {
         cuerpo: &[Stmt],
         span: &Span,
     ) -> Result<(), WnDiagnostic> {
+        let es_global = self.scope_depth() == 0;
+        if !es_global {
+            // Se declara antes de compilar el cuerpo para que la función pueda llamarse a sí misma.
+            self.define_local(nombre.to_string(), false, span)?;
+        }
         let closure = self.compile_function(nombre, params, cuerpo, span)?;
         self.emit_closure(closure, span.clone());
-        if self.scope_depth() == 0 {
+        if es_global {
             self.define_global(nombre, false, span.clone());
-        } else {
-            self.define_local(nombre.to_string(), false, span)?;
         }
         Ok(())
     }
