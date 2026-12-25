@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { PageData } from './$types';
-	import Shell from '$lib/components/layout/Shell.svelte';
-	import { lessonStore } from '$lib/stores/lesson.svelte';
+	import Shell from '#lib/components/layout/Shell.svelte';
+	import { lessonStore } from '#lib/stores/lesson.svelte.ts';
 
 	let { data }: { data: PageData } = $props();
 

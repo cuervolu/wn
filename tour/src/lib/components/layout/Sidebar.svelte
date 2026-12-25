@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
-	import manifest, { groupBySections } from '$lib/content';
+	import manifest, { groupBySections } from '#lib/content/index.ts';
 
 	let { activeSlug }: { activeSlug: string } = $props();
 

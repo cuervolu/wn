@@ -1,4 +1,4 @@
-import type { ResultadoEjecucion } from '$lib/wasm';
+import type { ResultadoEjecucion } from '#lib/wasm/index.ts';
 
 function createOutputStore() {
 	let result = $state<ResultadoEjecucion | null>(null);

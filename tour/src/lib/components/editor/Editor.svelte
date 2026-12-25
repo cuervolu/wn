@@ -6,10 +6,10 @@
 	import { onDestroy, onMount } from 'svelte';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import Terminal from '@lucide/svelte/icons/terminal';
-	import { wnHighlight, wnLanguage } from '$lib/editor/wn-mode';
-	import { lessonStore } from '$lib/stores/lesson.svelte';
-	import { outputStore } from '$lib/stores/output.svelte';
-	import { ejecutarWasm } from '$lib/wasm';
+	import { wnHighlight, wnLanguage } from '#lib/editor/wn-mode.ts';
+	import { lessonStore } from '#lib/stores/lesson.svelte.ts';
+	import { outputStore } from '#lib/stores/output.svelte.ts';
+	import { ejecutarWasm } from '#lib/wasm/index.ts';
 	import RunButton from './RunButton.svelte';
 	import StdinDrawer from './StdinDrawer.svelte';
 

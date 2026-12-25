@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Lesson } from '$lib/content';
+	import type { Lesson } from '#lib/content/index.ts';
 	import { Pane, PaneGroup, PaneResizer } from 'paneforge';
 	import Editor from '../editor/Editor.svelte';
 	import LessonContent from '../lesson/LessonContent.svelte';
