@@ -23,6 +23,8 @@ enum CompileErrorKind {
     AsignacionConstante(String),
     DemasiadosArgumentos,
     DemasiadosParametros(String),
+    DemasiadasLocales,
+    DemasiadasCapturas,
     ControlFueraDeLoop(&'static str),
     DevolverFueraDeFuncion,
 }
@@ -168,7 +170,7 @@ impl Compiler {
                 if self.scope_depth() == 0 {
                     self.define_global(nombre, *es_duro, stmt.span().clone());
                 } else {
-                    self.define_local(nombre.clone(), *es_duro);
+                    self.define_local(nombre.clone(), *es_duro, stmt.span())?;
                 }
             }
             Stmt::Importar {
@@ -241,7 +243,7 @@ impl Compiler {
                 if self.scope_depth() == 0 {
                     self.define_global(nombre, *es_duro, stmt.span().clone());
                 } else {
-                    self.define_local(nombre.clone(), *es_duro);
+                    self.define_local(nombre.clone(), *es_duro, stmt.span())?;
                 }
                 self.emit_opcode(OpCode::Nada, stmt.span().clone());
             }
@@ -354,7 +356,7 @@ impl Compiler {
         if self.scope_depth() == 0 {
             self.define_global(nombre, false, span.clone());
         } else {
-            self.define_local(nombre.to_string(), false);
+            self.define_local(nombre.to_string(), false, span)?;
         }
         Ok(())
     }
@@ -399,7 +401,7 @@ impl Compiler {
         si_no: Option<&[Stmt]>,
     ) -> Result<(), WnDiagnostic> {
         self.emit_opcode(OpCode::Nada, cond.span().clone());
-        let result_slot = self.define_hidden_local("if_result");
+        let result_slot = self.define_hidden_local("if_result", cond.span())?;
 
         self.expr(cond)?;
 
@@ -467,9 +469,7 @@ impl Compiler {
         self.begin_scope();
         self.expr(iterable)?;
         self.emit_opcode(OpCode::IterInit, iterable.span().clone());
-        let iter_name = self.hidden_name("iter");
-        self.define_local(iter_name, false);
-        let iter_slot = (self.current_context().locals.len() - 1) as u8;
+        let iter_slot = self.define_hidden_local("iter", iterable.span())?;
 
         let loop_start = self.code_len();
         self.emit_opcode(OpCode::IterNext, iterable.span().clone());
@@ -479,7 +479,7 @@ impl Compiler {
 
         self.push_loop(loop_start, self.scope_depth());
         self.begin_scope();
-        self.define_local(var.to_string(), false);
+        self.define_local(var.to_string(), false, iterable.span())?;
         for stmt in cuerpo {
             self.stmt(stmt)?;
         }
@@ -505,9 +505,7 @@ impl Compiler {
             .unwrap_or_else(|| self.eof_span());
         self.begin_scope();
         self.emit_opcode(OpCode::Nada, span.clone());
-        let hidden_error = self.hidden_name("error");
-        self.define_local(hidden_error, false);
-        let hidden_slot = (self.current_context().locals.len() - 1) as u8;
+        let hidden_slot = self.define_hidden_local("error", &span)?;
 
         let patch_handler = self.emit_handler(hidden_slot, span.clone());
 
@@ -525,7 +523,7 @@ impl Compiler {
         self.begin_scope();
         self.emit_opcode(OpCode::ObtenerLocal, span.clone());
         self.emit_byte(hidden_slot, span.clone());
-        self.define_local(error_var.to_string(), false);
+        self.define_local(error_var.to_string(), false, &span)?;
         for stmt in manejo {
             self.stmt(stmt)?;
         }
@@ -548,13 +546,11 @@ impl Compiler {
             .unwrap_or_else(|| self.eof_span());
         // El resultado vive fuera del scope del `ojo` para sobrevivir a `end_scope`.
         self.emit_opcode(OpCode::Nada, span.clone());
-        let result_slot = self.define_hidden_local("try_result");
+        let result_slot = self.define_hidden_local("try_result", &span)?;
 
         self.begin_scope();
         self.emit_opcode(OpCode::Nada, span.clone());
-        let hidden_error = self.hidden_name("error");
-        self.define_local(hidden_error, false);
-        let hidden_slot = (self.current_context().locals.len() - 1) as u8;
+        let hidden_slot = self.define_hidden_local("error", &span)?;
 
         let patch_handler = self.emit_handler(hidden_slot, span.clone());
 
@@ -573,7 +569,7 @@ impl Compiler {
         self.begin_scope();
         self.emit_opcode(OpCode::ObtenerLocal, span.clone());
         self.emit_byte(hidden_slot, span.clone());
-        self.define_local(error_var.to_string(), false);
+        self.define_local(error_var.to_string(), false, &span)?;
         self.compile_stmts_tail(manejo)?;
         self.emit_opcode(OpCode::AsignarLocal, span.clone());
         self.emit_byte(result_slot, span.clone());
@@ -634,7 +630,7 @@ impl Compiler {
             Expr::Booleano(true, span) => self.emit_opcode(OpCode::Verdad, span.clone()),
             Expr::Booleano(false, span) => self.emit_opcode(OpCode::Falso, span.clone()),
             Expr::Nada(span) => self.emit_opcode(OpCode::Nada, span.clone()),
-            Expr::Ident(nombre, span) => self.expr_ident(nombre, span.clone()),
+            Expr::Ident(nombre, span) => self.expr_ident(nombre, span.clone())?,
             Expr::PathAccess { segmentos, span } => {
                 let path_str = segmentos.join("::");
                 let path_idx = self.pool_str(&path_str);
@@ -697,8 +693,8 @@ impl Compiler {
         Ok(())
     }
 
-    fn expr_ident(&mut self, nombre: &str, span: Span) {
-        match self.resolve_variable(nombre) {
+    fn expr_ident(&mut self, nombre: &str, span: Span) -> Result<(), WnDiagnostic> {
+        match self.resolve_variable(nombre, &span)? {
             VariableRef::Local(slot) => {
                 self.emit_opcode(OpCode::ObtenerLocal, span.clone());
                 self.emit_byte(slot, span);
@@ -713,10 +709,11 @@ impl Compiler {
                 self.emit_u16(idx, span);
             }
         }
+        Ok(())
     }
 
     fn expr_asignacion(&mut self, nombre: &str, span: &Span) -> Result<(), WnDiagnostic> {
-        match self.resolve_variable(nombre) {
+        match self.resolve_variable(nombre, span)? {
             VariableRef::Local(slot) => {
                 if self.current_context().locals[slot as usize].es_duro {
                     return Err(self.compile_error(
@@ -843,7 +840,7 @@ impl Compiler {
         ));
 
         for param in params {
-            self.define_local(param.clone(), false);
+            self.define_local(param.clone(), false, span)?;
         }
 
         self.compile_stmts_tail(cuerpo)?;
@@ -881,7 +878,14 @@ impl Compiler {
         self.emit_u16(idx, span);
     }
 
-    fn define_local(&mut self, nombre: String, es_duro: bool) {
+    fn define_local(
+        &mut self,
+        nombre: String,
+        es_duro: bool,
+        span: &Span,
+    ) -> Result<u8, WnDiagnostic> {
+        let slot = u8::try_from(self.current_context().locals.len())
+            .map_err(|_| self.compile_error(span.clone(), CompileErrorKind::DemasiadasLocales))?;
         let depth = self.scope_depth();
         self.current_context_mut().locals.push(Local {
             nombre,
@@ -889,17 +893,18 @@ impl Compiler {
             es_duro,
             is_captured: false,
         });
+        Ok(slot)
     }
 
-    fn resolve_variable(&mut self, nombre: &str) -> VariableRef {
+    fn resolve_variable(&mut self, nombre: &str, span: &Span) -> Result<VariableRef, WnDiagnostic> {
         let current_idx = self.contexts.len() - 1;
         if let Some(slot) = self.resolve_local(current_idx, nombre) {
-            return VariableRef::Local(slot);
+            return Ok(VariableRef::Local(slot));
         }
-        if let Some(slot) = self.resolve_upvalue(current_idx, nombre) {
-            return VariableRef::Upvalue(slot);
+        if let Some(slot) = self.resolve_upvalue(current_idx, nombre, span)? {
+            return Ok(VariableRef::Upvalue(slot));
         }
-        VariableRef::Global
+        Ok(VariableRef::Global)
     }
 
     fn resolve_local(&self, ctx_idx: usize, nombre: &str) -> Option<u8> {
@@ -912,27 +917,30 @@ impl Compiler {
             .map(|(i, _)| i as u8)
     }
 
-    fn resolve_upvalue(&mut self, ctx_idx: usize, nombre: &str) -> Option<u8> {
-        let parent_idx = self.contexts[ctx_idx].parent?;
-        if let Some(local_slot) = self.resolve_local(parent_idx, nombre) {
-            self.contexts[parent_idx].locals[local_slot as usize].is_captured = true;
-            return Some(self.add_upvalue(
-                ctx_idx,
-                UpvalueDescriptor {
-                    index: local_slot,
-                    is_local: true,
-                },
-            ));
-        }
-
-        let parent_upvalue = self.resolve_upvalue(parent_idx, nombre)?;
-        Some(self.add_upvalue(
-            ctx_idx,
+    fn resolve_upvalue(
+        &mut self,
+        ctx_idx: usize,
+        nombre: &str,
+        span: &Span,
+    ) -> Result<Option<u8>, WnDiagnostic> {
+        let Some(parent_idx) = self.contexts[ctx_idx].parent else {
+            return Ok(None);
+        };
+        let descriptor = if let Some(index) = self.resolve_local(parent_idx, nombre) {
+            self.contexts[parent_idx].locals[index as usize].is_captured = true;
             UpvalueDescriptor {
-                index: parent_upvalue,
+                index,
+                is_local: true,
+            }
+        } else if let Some(index) = self.resolve_upvalue(parent_idx, nombre, span)? {
+            UpvalueDescriptor {
+                index,
                 is_local: false,
-            },
-        ))
+            }
+        } else {
+            return Ok(None);
+        };
+        self.add_upvalue(ctx_idx, descriptor, span).map(Some)
     }
 
     /// Sigue la cadena de capturas hasta la variable local de origen.
@@ -952,18 +960,20 @@ impl Compiler {
         }
     }
 
-    fn add_upvalue(&mut self, ctx_idx: usize, descriptor: UpvalueDescriptor) -> u8 {
-        if let Some((idx, _)) = self.contexts[ctx_idx]
-            .upvalues
-            .iter()
-            .enumerate()
-            .find(|(_, up)| **up == descriptor)
-        {
-            return idx as u8;
+    fn add_upvalue(
+        &mut self,
+        ctx_idx: usize,
+        descriptor: UpvalueDescriptor,
+        span: &Span,
+    ) -> Result<u8, WnDiagnostic> {
+        let upvalues = &self.contexts[ctx_idx].upvalues;
+        let existente = upvalues.iter().position(|up| *up == descriptor);
+        let slot = u8::try_from(existente.unwrap_or(upvalues.len()))
+            .map_err(|_| self.compile_error(span.clone(), CompileErrorKind::DemasiadasCapturas))?;
+        if existente.is_none() {
+            self.contexts[ctx_idx].upvalues.push(descriptor);
         }
-
-        self.contexts[ctx_idx].upvalues.push(descriptor);
-        (self.contexts[ctx_idx].upvalues.len() - 1) as u8
+        Ok(slot)
     }
 
     fn begin_scope(&mut self) {
@@ -1026,10 +1036,9 @@ impl Compiler {
         format!("__wn_{base}_{counter}")
     }
 
-    fn define_hidden_local(&mut self, base: &str) -> u8 {
+    fn define_hidden_local(&mut self, base: &str, span: &Span) -> Result<u8, WnDiagnostic> {
         let hidden_name = self.hidden_name(base);
-        self.define_local(hidden_name, false);
-        (self.current_context().locals.len() - 1) as u8
+        self.define_local(hidden_name, false, span)
     }
 
     fn compile_stmts_tail(&mut self, stmts: &[Stmt]) -> Result<(), WnDiagnostic> {
@@ -1149,6 +1158,16 @@ impl Compiler {
                 &source,
                 span,
                 format!("Demasiados parámetros en la pega '{nombre}' (máximo 255)."),
+            ),
+            CompileErrorKind::DemasiadasLocales => WnDiagnostic::compilacion(
+                &source,
+                span,
+                "Demasiadas variables locales a la vez (máximo 255).",
+            ),
+            CompileErrorKind::DemasiadasCapturas => WnDiagnostic::compilacion(
+                &source,
+                span,
+                "La pega usa demasiadas variables externas (máximo 256).",
             ),
             CompileErrorKind::ControlFueraDeLoop(control) => WnDiagnostic::compilacion(
                 &source,
@@ -1272,5 +1291,65 @@ mod tests {
     #[test]
     fn wea_que_oculta_un_duro_capturado_es_mutable() {
         compile_src("duro K = 1\npega f() { wea K = 2\npega g() { K = 3 } }");
+    }
+
+    #[track_caller]
+    fn assert_compilacion(err: &WnDiagnostic, esperado: &str) {
+        assert!(
+            matches!(err, WnDiagnostic::Compilacion { mensaje, .. } if mensaje.contains(esperado)),
+            "{err:?}"
+        );
+    }
+
+    fn declarar_locales(desde: usize, cantidad: usize) -> String {
+        (desde..desde + cantidad)
+            .map(|i| format!("wea v{i} = {i}\n"))
+            .collect()
+    }
+
+    #[test]
+    fn exceder_el_limite_de_locales_es_error() {
+        compile_src(&format!("pega f() {{ {} }}", declarar_locales(0, 255)));
+
+        let err = compile_err(&format!("pega f() {{ {} }}", declarar_locales(0, 256)));
+        assert_compilacion(&err, "variables locales");
+    }
+
+    #[test]
+    fn el_limite_de_locales_cuenta_solo_las_vivas() {
+        let bloque = format!("cachai (verdad) {{ {} }}\n", declarar_locales(0, 200));
+        compile_src(&format!("pega f() {{ {bloque}{bloque} nada }}"));
+    }
+
+    #[test]
+    fn variables_internas_respetan_el_limite_de_locales() {
+        for stmt in [
+            "ojo { 1 } cago(e) { 2 }",
+            "cachai (verdad) { 1 }",
+            "para (x en [1]) { 1 }",
+            "pega g() { 1 }",
+        ] {
+            let err = compile_err(&format!(
+                "pega f() {{ {} {stmt} }}",
+                declarar_locales(0, 255)
+            ));
+            assert_compilacion(&err, "variables locales");
+        }
+    }
+
+    #[test]
+    fn exceder_el_limite_de_capturas_es_error() {
+        let src = |cantidad: usize| {
+            let usos: String = (0..cantidad).map(|i| format!("v{i}\n")).collect();
+            format!(
+                "pega a() {{ {} pega b() {{ {} pega c() {{ {usos} }} }} }}",
+                declarar_locales(0, 150),
+                declarar_locales(150, 150),
+            )
+        };
+        compile_src(&src(256));
+
+        let err = compile_err(&src(257));
+        assert_compilacion(&err, "variables externas");
     }
 }
