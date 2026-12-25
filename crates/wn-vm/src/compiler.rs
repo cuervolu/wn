@@ -566,14 +566,15 @@ impl Compiler {
             .first()
             .map(|stmt| stmt.span().clone())
             .unwrap_or_else(|| self.eof_span());
+        // El resultado vive fuera del scope del `ojo` para sobrevivir a `end_scope`.
+        self.emit_opcode(OpCode::Nada, span.clone());
+        let result_slot = self.define_hidden_local("try_result");
+
         self.begin_scope();
         self.emit_opcode(OpCode::Nada, span.clone());
         let hidden_error = self.hidden_name("error");
         self.define_local(hidden_error, false);
         let hidden_slot = (self.current_context().locals.len() - 1) as u8;
-
-        self.emit_opcode(OpCode::Nada, span.clone());
-        let result_slot = self.define_hidden_local("try_result");
 
         let patch_handler = self.emit_handler(hidden_slot, span.clone());
 
@@ -599,9 +600,10 @@ impl Compiler {
         self.end_scope();
 
         self.patch_jump(patch_end);
+        self.end_scope();
+
         self.emit_opcode(OpCode::ObtenerLocal, span.clone());
         self.emit_byte(result_slot, span.clone());
-        self.end_scope();
         Ok(())
     }
 

@@ -1801,6 +1801,56 @@ mod tests {
     }
 
     #[test]
+    fn ojo_en_cola_retorna_valor_del_cuerpo() {
+        let vm = run_src("pega f() { ojo { 42 } cago(e) { 0 } }\nwea r = f()");
+        assert_eq!(vm.globals["r"], Value::Numero(42.0));
+    }
+
+    #[test]
+    fn ojo_en_cola_retorna_valor_del_manejo() {
+        let vm = run_src("pega f() { ojo { 1 / 0 } cago(e) { 7 } }\nwea r = f()");
+        assert_eq!(vm.globals["r"], Value::Numero(7.0));
+    }
+
+    #[test]
+    fn ojo_en_cola_conserva_locales_y_anidamiento() {
+        let vm = run_src(
+            "pega f(x) {
+                wea base = 10
+                ojo {
+                    wea a = base + x
+                    cachai (x > 0) {
+                        ojo { a / 0 } cago(e) { a + 1 }
+                    } si no {
+                        numero(\"nope\")
+                    }
+                } cago(e) {
+                    wea b = base * 2
+                    b + 1
+                }
+            }
+            wea r1 = f(5)
+            wea r2 = f(0)
+            wea suma = f(5) + f(0)",
+        );
+        assert_eq!(vm.globals["r1"], Value::Numero(16.0));
+        assert_eq!(vm.globals["r2"], Value::Numero(21.0));
+        assert_eq!(vm.globals["suma"], Value::Numero(37.0));
+    }
+
+    #[test]
+    fn ojo_en_cola_retorna_closure_que_captura_el_error() {
+        let vm = run_src(
+            "pega f() { ojo { 1 / 0 } cago(e) { pega leer() { devolver e }\n leer } }
+            wea g = f()
+            wea r = g()",
+        );
+        assert!(
+            matches!(&vm.globals["r"], Value::Texto(texto) if texto.contains("dividir por cero"))
+        );
+    }
+
+    #[test]
     fn ojo_captura_error_de_funcion_llamada() {
         let vm = run_src(
             "pega romper() { devolver numero(\"nope\") }\nwea r = \"ok\"\nojo { r = romper() } cago(e) { r = e }",
