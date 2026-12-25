@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 import { defineConfig } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
-import mdx from 'fumadocs-mdx/vite';
+import { fumadocsMdx } from 'fumadocs-mdx/vite';
 
 export default defineConfig({
   server: {
@@ -11,11 +11,20 @@ export default defineConfig({
   },
   plugins: [
     cloudflare(),
-    mdx(),
+    fumadocsMdx(),
     tailwindcss(),
     tanstackStart(),
     react(),
   ],
+  environments: {
+    ssr: {
+      optimizeDeps: {
+        // Las páginas MDX importan estos componentes. Si Vite los descubre durante
+        // la navegación, recarga React a mitad del render y la página falla.
+        include: ['callout', 'card', 'files', 'steps'].map((name) => `fumadocs-ui/components/${name}`),
+      },
+    },
+  },
   resolve: {
     tsconfigPaths: true,
     alias: {

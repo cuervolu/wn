@@ -1,6 +1,7 @@
 import * as Twoslash from 'fumadocs-twoslash/ui';
 import defaultComponents from 'fumadocs-ui/mdx';
 import { Mermaid } from '@/components/mermaid';
+import { Tab, Tabs } from '@/components/tabs';
 import type { MDXComponents } from 'mdx/types';
 
 export function getMDXComponents(components?: MDXComponents) {
@@ -8,6 +9,8 @@ export function getMDXComponents(components?: MDXComponents) {
     ...defaultComponents,
     ...Twoslash,
     Mermaid,
+    Tab,
+    Tabs,
     ...components,
   } satisfies MDXComponents;
 }
