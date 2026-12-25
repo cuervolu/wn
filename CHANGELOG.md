@@ -4,6 +4,39 @@ Acá están todos los cambios importantes del proyecto, mi chanchito.
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [0.4.0](https://github.com/cuervolu/wn/compare/v0.3.0...v0.4.0) - 2026-12-25
+
+Después de cinco meses en la tumba, WN++ revivió justo pa' Navidad. Y como nadie vuelve de los muertos con las manos vacías, el Viejito Pascuero trae módulos: ahora podí repartir tu código en varios archivos, llamarlos con `queri` y elegir qué prestas con `convida`. El resto del saco viene lleno de arreglos, porque la VM andaba contando mentiras piolita.
+
+### Ojo antes de actualizar
+- **¿Usas macOS o Linux?** El `wn update` de la 0.3.0 salió malo de fábrica, mala nuestra. Esta vez te toca reinstalar con el script de instalación, y de ahí en adelante `wn update` ya se porta bien. Si estás en Windows, relájate: `wn update` y listo.
+- **¿Compilas WN++ tú mismo?** Vas a necesitar Rust 1.95 o más nuevo.
+- **`convida` ahora es palabra del lenguaje.** Si tenías una variable o una pega con ese nombre, vas a tener que rebautizarla.
+- **Las variables globales dejaron la doble vida.** Si una pega cambia una, el cambio se nota en todo el programa. El precio es que los loops sueltos, fuera de una pega, corren cerca de un 27 % más lentos. Si andas apurado, mételos en una pega.
+
+
+### Agregado
+- Módulos propios: trae tus archivos `.cl` con `queri` y comparte lo que quieras con `convida` ([#30](https://github.com/cuervolu/wn/pull/30)) por @cuervolu
+
+
+### Arreglado
+- `wn update` vuelve a funcionar en macOS y Linux, y ahora revisa que la descarga venga sana ([#32](https://github.com/cuervolu/wn/pull/32)) por @cuervolu
+- Un `ojo` al final de una pega devuelve su valor, en vez de hacerse el loco con `nada` ([#35](https://github.com/cuervolu/wn/pull/35)) por @cuervolu
+- Usar `sigue` o `cortala` dentro de un `ojo` ya no deja a la VM lista para caerse con el próximo error ([#36](https://github.com/cuervolu/wn/pull/36)) por @cuervolu
+- Lo `duro` es duro de verdad: ni una pega ni otra línea del REPL lo pueden cambiar ([#37](https://github.com/cuervolu/wn/pull/37)) por @cuervolu
+- Cada variable global existe una sola vez, sin copias que se contradicen ([#38](https://github.com/cuervolu/wn/pull/38)) por @cuervolu
+- Si una pega se pasa del límite de variables, ahora te avisa en vez de mezclar sus valores calladita ([#39](https://github.com/cuervolu/wn/pull/39)) por @cuervolu
+- Una pega declarada dentro de otra ya puede llamarse a sí misma ([#40](https://github.com/cuervolu/wn/pull/40)) por @cuervolu
+
+
+### Misceláneos
+- Actualizar dependencias vulnerables del CLI, la documentación y el tour ([#31](https://github.com/cuervolu/wn/pull/31), [#32](https://github.com/cuervolu/wn/pull/32), [#33](https://github.com/cuervolu/wn/pull/33)) por @cuervolu
+- Actualizar rustyline a 19 y declarar la versión mínima de Rust ([#42](https://github.com/cuervolu/wn/pull/42)) por @cuervolu
+- Actualizar cargo-dist y compilar para macOS ARM en `macos-15` ([#34](https://github.com/cuervolu/wn/pull/34)) por @cuervolu
+- Validar en CI solo lo que cambia y fijar las acciones por SHA ([#44](https://github.com/cuervolu/wn/pull/44), [#45](https://github.com/cuervolu/wn/pull/45)) por @cuervolu
+- Migrar el tour a SvelteKit 3 y la documentación a Fumadocs 17 ([#43](https://github.com/cuervolu/wn/pull/43), [#57](https://github.com/cuervolu/wn/pull/57), [#59](https://github.com/cuervolu/wn/pull/59)) por @cuervolu
+
+
 ## [0.3.0] - 2026-07-15
 
 Esta es la release grande del ciclo: se acabo el interprete tree-walking, WN++ ahora compila a bytecode y corre en una VM propia. Junto con eso llega el sistema de modulos y la primera version de la biblioteca estándar.

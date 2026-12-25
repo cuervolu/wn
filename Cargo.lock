@@ -2811,7 +2811,7 @@ checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
 
 [[package]]
 name = "wn-cli"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap",
  "dialoguer",
@@ -2828,7 +2828,7 @@ dependencies = [
 
 [[package]]
 name = "wn-core"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "insta",
  "miette",
@@ -2838,7 +2838,7 @@ dependencies = [
 
 [[package]]
 name = "wn-diagnostics"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "miette",
  "thiserror",
@@ -2846,7 +2846,7 @@ dependencies = [
 
 [[package]]
 name = "wn-stdlib"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "insta",
  "wn-vm",
@@ -2854,7 +2854,7 @@ dependencies = [
 
 [[package]]
 name = "wn-vm"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "criterion",
  "insta",
@@ -2865,7 +2865,7 @@ dependencies = [
 
 [[package]]
 name = "wn-wasm"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "console_error_panic_hook",
  "wasm-bindgen",
