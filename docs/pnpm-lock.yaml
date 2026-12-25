@@ -64,7 +64,7 @@ importers:
         version: 3.7.3
       twoslash:
         specifier: ^0.3.10
-        version: 0.3.10(supports-color@10.2.2)(typescript@6.0.3)
+        version: 0.3.10(supports-color@10.2.2)(typescript@7.1.2)
       vite:
         specifier: ^8.4.6
         version: 8.4.6(@types/node@25.9.13)(jiti@2.7.0)(yaml@2.9.1)
@@ -100,8 +100,8 @@ importers:
         specifier: ^4.3.5
         version: 4.3.5
       typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
+        specifier: ^7.1.2
+        version: 7.1.2
 
 packages:
 
@@ -2226,11 +2226,6 @@ packages:
     peerDependencies:
       typescript: ^5.5.0 || ^6.0.0 || ^7.0.0
 
-  typescript@6.0.3:
-    resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
-    engines: {node: '>=14.17'}
-    hasBin: true
-
   typescript@7.1.2:
     resolution: {integrity: sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog==}
     engines: {node: '>=16.20.0'}
@@ -3452,10 +3447,10 @@ snapshots:
   '@typescript/typescript-win32-x64@7.1.2':
     optional: true
 
-  '@typescript/vfs@1.6.6(supports-color@10.2.2)(typescript@6.0.3)':
+  '@typescript/vfs@1.6.6(supports-color@10.2.2)(typescript@7.1.2)':
     dependencies:
       debug: 4.4.3(supports-color@10.2.2)
-      typescript: 6.0.3
+      typescript: 7.1.2
     transitivePeerDependencies:
       - supports-color
 
@@ -4732,15 +4727,13 @@ snapshots:
 
   twoslash-protocol@0.3.10: {}
 
-  twoslash@0.3.10(supports-color@10.2.2)(typescript@6.0.3):
+  twoslash@0.3.10(supports-color@10.2.2)(typescript@7.1.2):
     dependencies:
-      '@typescript/vfs': 1.6.6(supports-color@10.2.2)(typescript@6.0.3)
+      '@typescript/vfs': 1.6.6(supports-color@10.2.2)(typescript@7.1.2)
       twoslash-protocol: 0.3.10
-      typescript: 6.0.3
+      typescript: 7.1.2
     transitivePeerDependencies:
       - supports-color
-
-  typescript@6.0.3: {}
 
   typescript@7.1.2:
     optionalDependencies:
