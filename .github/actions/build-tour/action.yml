@@ -1,0 +1,42 @@
+name: Build tour
+description: Compila wn-wasm y el tour para producción
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+      with:
+        version: 11
+
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 26
+        cache: pnpm
+        cache-dependency-path: tour/pnpm-lock.yaml
+
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: wasm32-unknown-unknown
+
+    - uses: swatinem/rust-cache@v2
+
+    - name: Install wasm-pack
+      shell: bash
+      run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
+
+    - name: Install dependencies
+      shell: bash
+      working-directory: tour
+      run: pnpm install --frozen-lockfile
+
+    - name: Build wn-wasm
+      shell: bash
+      working-directory: crates/wn-wasm
+      run: wasm-pack build --target web --out-dir "$GITHUB_WORKSPACE/tour/src/lib/wasm/pkg"
+
+    - name: Build tour
+      shell: bash
+      working-directory: tour
+      env:
+        NODE_ENV: production
+      run: pnpm build

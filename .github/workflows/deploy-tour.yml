@@ -1,0 +1,43 @@
+name: Deploy tour
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tour/**"
+      - "grammars/**"
+      - "crates/wn-core/**"
+      - "crates/wn-diagnostics/**"
+      - "crates/wn-stdlib/**"
+      - "crates/wn-vm/**"
+      - "crates/wn-wasm/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/actions/build-tour/**"
+      - ".github/workflows/deploy-tour.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-tour
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/build-tour
+
+      - name: Deploy to Cloudflare Workers
+        working-directory: tour
+        run: pnpm exec cf deploy --prebuilt
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
