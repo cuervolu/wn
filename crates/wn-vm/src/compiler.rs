@@ -33,7 +33,6 @@ struct Local {
     depth: u32,
     es_duro: bool,
     is_captured: bool,
-    global_mirror: Option<u16>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -87,7 +86,6 @@ impl FunctionContext {
                 depth: 0,
                 es_duro: false,
                 is_captured: false,
-                global_mirror: None,
             }],
             upvalues: Vec::new(),
             scope_depth: 1,
@@ -110,7 +108,6 @@ enum VariableRef {
 pub struct Compiler {
     contexts: Vec<FunctionContext>,
     duro_globals: HashSet<String>,
-    script_locals_enabled: bool,
     /// Nombres de nivel raíz marcados con `convida`.
     exportados: Vec<String>,
 }
@@ -120,7 +117,6 @@ impl Compiler {
         Self {
             contexts: vec![FunctionContext::new_script(nombre, source)],
             duro_globals: HashSet::new(),
-            script_locals_enabled: true,
             exportados: Vec::new(),
         }
     }
@@ -130,15 +126,11 @@ impl Compiler {
     }
 
     pub fn compile_repl(mut self, stmts: &[Stmt]) -> Result<Chunk, WnDiagnostic> {
-        self.script_locals_enabled = false;
         self.compile_impl(stmts, true)
     }
 
-    /// Compila un archivo como módulo. Todo el nivel raíz vive como global del módulo
-    /// (igual que en el REPL), para que las funciones y el importador vean siempre el
-    /// valor actual de cada binding. Devuelve además los nombres marcados con `convida`.
+    /// Compila un archivo como módulo. Devuelve además los nombres marcados con `convida`.
     pub fn compile_modulo(mut self, stmts: &[Stmt]) -> Result<(Chunk, Vec<String>), WnDiagnostic> {
-        self.script_locals_enabled = false;
         let chunk = self.compile_impl(stmts, false)?;
         Ok((chunk, self.exportados))
     }
@@ -173,10 +165,7 @@ impl Compiler {
                 ..
             } => {
                 self.expr(valor)?;
-                if self.use_script_locals() {
-                    let slot = self.define_script_local(nombre, *es_duro);
-                    self.mirror_script_local_to_global(slot, stmt.span().clone());
-                } else if self.scope_depth() == 0 {
+                if self.scope_depth() == 0 {
                     self.define_global(nombre, *es_duro, stmt.span().clone());
                 } else {
                     self.define_local(nombre.clone(), *es_duro);
@@ -249,10 +238,7 @@ impl Compiler {
                 ..
             } => {
                 self.expr(valor)?;
-                if self.use_script_locals() {
-                    let slot = self.define_script_local(nombre, *es_duro);
-                    self.mirror_script_local_to_global(slot, stmt.span().clone());
-                } else if self.scope_depth() == 0 {
+                if self.scope_depth() == 0 {
                     self.define_global(nombre, *es_duro, stmt.span().clone());
                 } else {
                     self.define_local(nombre.clone(), *es_duro);
@@ -363,18 +349,6 @@ impl Compiler {
         cuerpo: &[Stmt],
         span: &Span,
     ) -> Result<(), WnDiagnostic> {
-        if self.use_script_locals() {
-            self.emit_opcode(OpCode::Nada, span.clone());
-            let slot = self.define_script_local(nombre, false);
-            let closure = self.compile_function(nombre, params, cuerpo, span)?;
-            self.emit_closure(closure, span.clone());
-            self.emit_opcode(OpCode::AsignarLocal, span.clone());
-            self.emit_byte(slot, span.clone());
-            self.emit_opcode(OpCode::Pop, span.clone());
-            self.mirror_script_local_to_global(slot, span.clone());
-            return Ok(());
-        }
-
         let closure = self.compile_function(nombre, params, cuerpo, span)?;
         self.emit_closure(closure, span.clone());
         if self.scope_depth() == 0 {
@@ -752,10 +726,6 @@ impl Compiler {
                 }
                 self.emit_opcode(OpCode::AsignarLocal, span.clone());
                 self.emit_byte(slot, span.clone());
-                if let Some(idx) = self.current_context().locals[slot as usize].global_mirror {
-                    self.emit_opcode(OpCode::AsignarGlobal, span.clone());
-                    self.emit_u16(idx, span.clone());
-                }
             }
             VariableRef::Upvalue(slot) => {
                 if self.upvalue_es_duro(slot) {
@@ -898,28 +868,17 @@ impl Compiler {
         }
     }
 
-    fn registrar_mutabilidad_global(&mut self, nombre: &str, es_duro: bool) {
-        if es_duro {
-            self.duro_globals.insert(nombre.to_string());
-        } else {
-            self.duro_globals.remove(nombre);
-        }
-    }
-
-    fn emit_definir_global(&mut self, idx: u16, es_duro: bool, span: Span) {
+    fn define_global(&mut self, nombre: &str, es_duro: bool, span: Span) {
         let op = if es_duro {
+            self.duro_globals.insert(nombre.to_string());
             OpCode::DefinirGlobalDuro
         } else {
+            self.duro_globals.remove(nombre);
             OpCode::DefinirGlobal
         };
+        let idx = self.add_constant(Value::from(nombre));
         self.emit_opcode(op, span.clone());
         self.emit_u16(idx, span);
-    }
-
-    fn define_global(&mut self, nombre: &str, es_duro: bool, span: Span) {
-        self.registrar_mutabilidad_global(nombre, es_duro);
-        let idx = self.add_constant(Value::from(nombre));
-        self.emit_definir_global(idx, es_duro, span);
     }
 
     fn define_local(&mut self, nombre: String, es_duro: bool) {
@@ -929,22 +888,7 @@ impl Compiler {
             depth,
             es_duro,
             is_captured: false,
-            global_mirror: None,
         });
-    }
-
-    fn define_script_local(&mut self, nombre: &str, es_duro: bool) -> u8 {
-        self.registrar_mutabilidad_global(nombre, es_duro);
-        let idx = self.add_constant(Value::from(nombre));
-        let depth = self.scope_depth();
-        self.current_context_mut().locals.push(Local {
-            nombre: nombre.to_string(),
-            depth,
-            es_duro,
-            is_captured: false,
-            global_mirror: Some(idx),
-        });
-        (self.current_context().locals.len() - 1) as u8
     }
 
     fn resolve_variable(&mut self, nombre: &str) -> VariableRef {
@@ -1086,21 +1030,6 @@ impl Compiler {
         let hidden_name = self.hidden_name(base);
         self.define_local(hidden_name, false);
         (self.current_context().locals.len() - 1) as u8
-    }
-
-    fn mirror_script_local_to_global(&mut self, slot: u8, span: Span) {
-        let local = &self.current_context().locals[slot as usize];
-        let es_duro = local.es_duro;
-        let idx = local.global_mirror.expect("script local sin mirror global");
-        self.emit_opcode(OpCode::ObtenerLocal, span.clone());
-        self.emit_byte(slot, span.clone());
-        self.emit_definir_global(idx, es_duro, span);
-    }
-
-    fn use_script_locals(&self) -> bool {
-        self.script_locals_enabled
-            && self.current_context().kind == FunctionKind::Script
-            && self.scope_depth() == 0
     }
 
     fn compile_stmts_tail(&mut self, stmts: &[Stmt]) -> Result<(), WnDiagnostic> {
