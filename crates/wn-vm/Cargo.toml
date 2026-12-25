@@ -2,6 +2,7 @@
 name = "wn-vm"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 description = "Compilador Bytecode y stack VM para WN++"
 repository.workspace = true
 license.workspace = true

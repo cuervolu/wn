@@ -1,5 +1,5 @@
 [workspace]
-resolver = "2"
+resolver = "3"
 members = [
     "crates/wn-diagnostics",
     "crates/wn-core",
@@ -12,6 +12,7 @@ members = [
 [workspace.package]
 version = "0.3.0"
 edition = "2024"
+rust-version = "1.95"
 repository = "https://github.com/cuervolu/wn"
 license = "MIT"
 
@@ -19,10 +20,8 @@ license = "MIT"
 miette    = "7"
 thiserror = "2"
 
-id-arena = "2"
-
 clap      = { version = "4", features = ["derive"] }
-rustyline = "18"
+rustyline = "19"
 dialoguer = "0.12"
 owo-colors = "4"
 self-replace = "1"
