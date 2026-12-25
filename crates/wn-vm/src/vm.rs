@@ -1959,6 +1959,29 @@ mod tests {
     }
 
     #[test]
+    fn global_modificado_desde_funcion_se_ve_en_todo_el_script() {
+        for src in [
+            "pega leer() { x }\nwea x = 1\npega cambiar() { x = 2 }",
+            "pega cambiar() { x = 2 }\nwea x = 1\npega leer() { x }",
+            "wea x = 1\npega leer() { x }\npega cambiar() { x = 2 }",
+        ] {
+            let vm = run_src(&format!("{src}\ncambiar()\nwea a = x\nwea b = leer()"));
+            assert_eq!(vm.globals["x"], Value::Numero(2.0), "{src}");
+            assert_eq!(vm.globals["a"], Value::Numero(2.0), "{src}");
+            assert_eq!(vm.globals["b"], Value::Numero(2.0), "{src}");
+        }
+    }
+
+    #[test]
+    fn global_modificado_por_el_script_se_ve_en_las_funciones() {
+        let vm = run_src(
+            "pega antes() { x }\nwea x = 1\npega despues() { x }\nx = 2\nwea a = antes()\nwea b = despues()",
+        );
+        assert_eq!(vm.globals["a"], Value::Numero(2.0));
+        assert_eq!(vm.globals["b"], Value::Numero(2.0));
+    }
+
+    #[test]
     fn gc_sweep_limpia_temporales_inaccesibles() {
         let mut vm =
             run_src("wea viva = [1]\ncachai (verdad) { wea tmp = [2, 3]\nwea otro = {\"x\": 9} }");
