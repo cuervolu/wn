@@ -29,6 +29,8 @@ pub enum OpCode {
     // Variables globales
     /// `DEFINIR_GLOBAL <u16>` — globals[name] = pop(); name = constants[idx]
     DefinirGlobal,
+    /// `DEFINIR_GLOBAL_DURO <u16>` — como `DEFINIR_GLOBAL`, pero no se puede reasignar.
+    DefinirGlobalDuro,
     /// `OBTENER_GLOBAL <u16>` — push globals[constants[idx]]
     ObtenerGlobal,
     /// `ASIGNAR_GLOBAL <u16>` — globals[constants[idx]] = peek() (sin pop)

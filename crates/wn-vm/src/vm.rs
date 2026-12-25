@@ -28,6 +28,9 @@ pub enum VmError {
     #[error("La wea '{0}' no existe, papito.")]
     VarNoDefinida(String),
 
+    #[error("Oe, '{0}' es duro, no lo podí cambiar.")]
+    ConstanteInmutable(String),
+
     #[error("No podi hacer '{op}' entre un '{tipo_izq}' y un '{tipo_der}', pedazo de saco wea.")]
     TiposIncompatibles {
         op: &'static str,
@@ -214,6 +217,8 @@ pub struct VM {
     /// Ámbitos de globales de los módulos de usuario; el módulo con id `n` vive en `ambitos[n - 1]`.
     /// El ámbito 0 es `globals` (script de entrada o REPL).
     ambitos: Vec<HashMap<Rc<str>, Value>>,
+    /// Globales declarados con `duro`, por ámbito.
+    duros: HashSet<(usize, Rc<str>)>,
     /// Caché de módulos de usuario por identidad normalizada.
     modulos: HashMap<String, EstadoModulo>,
     /// Funciones siempre disponibles, visibles desde cualquier módulo.
@@ -247,6 +252,7 @@ impl VM {
             entrada: Rc::new(RefCell::new(Box::new(entrada))),
             resolver: Box::new(NoopResolver),
             ambitos: Vec::new(),
+            duros: HashSet::new(),
             modulos: HashMap::new(),
             builtins: HashMap::new(),
         };
@@ -339,6 +345,17 @@ impl VM {
                     let nombre = self.read_nombre_constante(frame_idx);
                     let valor = self.pop()?;
                     let ambito = self.frames[frame_idx].closure.ambito;
+                    if !self.duros.is_empty() {
+                        self.duros.remove(&(ambito, nombre.clone()));
+                    }
+                    self.globals_de_mut(ambito).insert(nombre, valor);
+                    Ok(StepAction::Continue)
+                }
+                OpCode::DefinirGlobalDuro => {
+                    let nombre = self.read_nombre_constante(frame_idx);
+                    let valor = self.pop()?;
+                    let ambito = self.frames[frame_idx].closure.ambito;
+                    self.duros.insert((ambito, nombre.clone()));
                     self.globals_de_mut(ambito).insert(nombre, valor);
                     Ok(StepAction::Continue)
                 }
@@ -426,6 +443,9 @@ impl VM {
                     let nombre = self.read_nombre_constante(frame_idx);
                     let valor = self.peek()?.clone();
                     let ambito = self.frames[frame_idx].closure.ambito;
+                    if !self.duros.is_empty() && self.duros.contains(&(ambito, nombre.clone())) {
+                        return Err(VmError::ConstanteInmutable(nombre.to_string()));
+                    }
                     if let Some(slot) = self.globals_de_mut(ambito).get_mut(&nombre) {
                         *slot = valor;
                         Ok(StepAction::Continue)
@@ -808,6 +828,7 @@ impl VM {
     fn abandonar_modulo(&mut self, init: &InitModulo) {
         self.modulos.remove(&init.id);
         self.ambitos[init.ambito - 1].clear();
+        self.duros.retain(|(ambito, _)| *ambito != init.ambito);
     }
 
     fn leer_exportado(
@@ -1565,6 +1586,9 @@ impl VM {
             VmError::VarNoDefinida(nombre) => {
                 WnDiagnostic::var_no_definida(&source, source_span, nombre.clone())
             }
+            VmError::ConstanteInmutable(nombre) => {
+                WnDiagnostic::constante_inmutable(&source, source_span, nombre.clone())
+            }
             VmError::TiposIncompatibles { .. }
             | VmError::NegacionInvalida(_)
             | VmError::TipoInvalido(_) => {
@@ -1926,6 +1950,12 @@ mod tests {
             ));
             assert_eq!(vm.globals["r"], Value::from("externo"), "{control}");
         }
+    }
+
+    #[test]
+    fn funcion_no_puede_modificar_duro_declarado_despues() {
+        let err = run_err("pega f() { K = 2 }\nduro K = 1\nf()");
+        assert!(matches!(err, WnDiagnostic::ConstanteInmutable { .. }));
     }
 
     #[test]

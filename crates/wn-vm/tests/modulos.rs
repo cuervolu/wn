@@ -635,3 +635,47 @@ fn el_repl_conserva_imports_y_cache_entre_lineas() {
     assert_eq!(v, Value::Numero(2.0));
     assert_eq!(e.lineas(), ["init"]);
 }
+
+#[test]
+fn duro_del_repl_es_inmutable_entre_lineas() {
+    let mut e = entorno(&[]);
+    e.repl("duro K = 1").unwrap();
+    for src in ["K = 2", "pega f() { K = 2 }\nf()"] {
+        let err = e.repl(src).unwrap_err();
+        assert!(
+            matches!(err, WnDiagnostic::ConstanteInmutable { .. }),
+            "{src}"
+        );
+    }
+    assert_eq!(e.repl("K").unwrap(), Value::Numero(1.0));
+}
+
+#[test]
+fn redeclarar_un_duro_del_repl_con_wea_lo_hace_mutable() {
+    let mut e = entorno(&[]);
+    e.repl("duro K = 1").unwrap();
+    e.repl("wea K = 2\nK = 3").unwrap();
+    assert_eq!(e.repl("K").unwrap(), Value::Numero(3.0));
+}
+
+#[test]
+fn redeclarar_un_duro_en_la_misma_linea_del_repl_lo_hace_mutable() {
+    let mut e = entorno(&[]);
+    assert_eq!(
+        e.repl("duro K = 1\nwea K = 2\nK = 3\nK").unwrap(),
+        Value::Numero(3.0)
+    );
+}
+
+#[test]
+fn duro_de_un_modulo_no_afecta_al_mismo_nombre_del_importador() {
+    let mut e = entorno(&[(
+        "m",
+        "pega cambiar() { K = 2 }\nconvida duro K = 1\nconvida pega f() { cambiar() }",
+    )]);
+    e.main("queri m\nwea K = 5\npega g() { K = 6 }\ng()\nlorea(K)")
+        .unwrap();
+    assert_eq!(e.lineas(), ["6"]);
+    let err = e.main("queri m\nm::f()").unwrap_err();
+    assert!(err.to_string().contains("duro"), "{err}");
+}

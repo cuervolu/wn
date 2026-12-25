@@ -758,6 +758,12 @@ impl Compiler {
                 }
             }
             VariableRef::Upvalue(slot) => {
+                if self.upvalue_es_duro(slot) {
+                    return Err(self.compile_error(
+                        span.clone(),
+                        CompileErrorKind::AsignacionConstante(nombre.to_string()),
+                    ));
+                }
                 self.emit_opcode(OpCode::AsignarUpvalue, span.clone());
                 self.emit_byte(slot, span.clone());
             }
@@ -892,13 +898,28 @@ impl Compiler {
         }
     }
 
-    fn define_global(&mut self, nombre: &str, es_duro: bool, span: Span) {
+    fn registrar_mutabilidad_global(&mut self, nombre: &str, es_duro: bool) {
         if es_duro {
             self.duro_globals.insert(nombre.to_string());
+        } else {
+            self.duro_globals.remove(nombre);
         }
-        let idx = self.add_constant(Value::from(nombre));
-        self.emit_opcode(OpCode::DefinirGlobal, span.clone());
+    }
+
+    fn emit_definir_global(&mut self, idx: u16, es_duro: bool, span: Span) {
+        let op = if es_duro {
+            OpCode::DefinirGlobalDuro
+        } else {
+            OpCode::DefinirGlobal
+        };
+        self.emit_opcode(op, span.clone());
         self.emit_u16(idx, span);
+    }
+
+    fn define_global(&mut self, nombre: &str, es_duro: bool, span: Span) {
+        self.registrar_mutabilidad_global(nombre, es_duro);
+        let idx = self.add_constant(Value::from(nombre));
+        self.emit_definir_global(idx, es_duro, span);
     }
 
     fn define_local(&mut self, nombre: String, es_duro: bool) {
@@ -913,9 +934,7 @@ impl Compiler {
     }
 
     fn define_script_local(&mut self, nombre: &str, es_duro: bool) -> u8 {
-        if es_duro {
-            self.duro_globals.insert(nombre.to_string());
-        }
+        self.registrar_mutabilidad_global(nombre, es_duro);
         let idx = self.add_constant(Value::from(nombre));
         let depth = self.scope_depth();
         self.current_context_mut().locals.push(Local {
@@ -970,6 +989,23 @@ impl Compiler {
                 is_local: false,
             },
         ))
+    }
+
+    /// Sigue la cadena de capturas hasta la variable local de origen.
+    fn upvalue_es_duro(&self, slot: u8) -> bool {
+        let mut ctx = self.current_context();
+        let mut index = slot;
+        loop {
+            let descriptor = &ctx.upvalues[index as usize];
+            index = descriptor.index;
+            let parent = ctx
+                .parent
+                .expect("una upvalue siempre tiene contexto padre");
+            ctx = &self.contexts[parent];
+            if descriptor.is_local {
+                return ctx.locals[index as usize].es_duro;
+            }
+        }
     }
 
     fn add_upvalue(&mut self, ctx_idx: usize, descriptor: UpvalueDescriptor) -> u8 {
@@ -1053,13 +1089,12 @@ impl Compiler {
     }
 
     fn mirror_script_local_to_global(&mut self, slot: u8, span: Span) {
-        let idx = self.current_context().locals[slot as usize]
-            .global_mirror
-            .expect("script local sin mirror global");
+        let local = &self.current_context().locals[slot as usize];
+        let es_duro = local.es_duro;
+        let idx = local.global_mirror.expect("script local sin mirror global");
         self.emit_opcode(OpCode::ObtenerLocal, span.clone());
         self.emit_byte(slot, span.clone());
-        self.emit_opcode(OpCode::DefinirGlobal, span.clone());
-        self.emit_u16(idx, span);
+        self.emit_definir_global(idx, es_duro, span);
     }
 
     fn use_script_locals(&self) -> bool {
@@ -1283,5 +1318,30 @@ mod tests {
             }
             other => panic!("diagnóstico inesperado: {other:?}"),
         }
+    }
+
+    fn compile_err(src: &str) -> WnDiagnostic {
+        let stmts = parsear(tokenizar(src).unwrap(), src, "<test>").unwrap();
+        compilar(&stmts, Arc::new(SourceFile::new("<test>", src))).unwrap_err()
+    }
+
+    #[test]
+    fn asignar_duro_capturado_es_error() {
+        for src in [
+            "duro K = 1\npega f() { K = 2 }",
+            "pega f() { duro K = 1\npega g() { K = 2 } }",
+            "pega f() { duro K = 1\npega g() { pega h() { K = 2 } } }",
+        ] {
+            let err = compile_err(src);
+            assert!(
+                matches!(err, WnDiagnostic::ConstanteInmutable { .. }),
+                "{src}"
+            );
+        }
+    }
+
+    #[test]
+    fn wea_que_oculta_un_duro_capturado_es_mutable() {
+        compile_src("duro K = 1\npega f() { wea K = 2\npega g() { K = 3 } }");
     }
 }
