@@ -50,6 +50,8 @@ struct FunctionContext {
     scope_depth: u32,
     parent: Option<usize>,
     loop_stack: Vec<LoopContext>,
+    /// Handlers de `ojo` activos en el punto actual de la compilación.
+    handler_depth: usize,
     hidden_counter: usize,
     kind: FunctionKind,
 }
@@ -59,6 +61,7 @@ struct LoopContext {
     continue_target: usize,
     break_patches: Vec<usize>,
     scope_depth: u32,
+    handler_depth: usize,
 }
 
 impl FunctionContext {
@@ -70,6 +73,7 @@ impl FunctionContext {
             scope_depth: 0,
             parent: None,
             loop_stack: Vec::new(),
+            handler_depth: 0,
             hidden_counter: 0,
             kind: FunctionKind::Script,
         }
@@ -89,6 +93,7 @@ impl FunctionContext {
             scope_depth: 1,
             parent: Some(parent),
             loop_stack: Vec::new(),
+            handler_depth: 0,
             hidden_counter: 0,
             kind: FunctionKind::Function,
         }
@@ -539,6 +544,7 @@ impl Compiler {
         self.end_scope();
 
         self.emit_opcode(OpCode::PopHandler, span.clone());
+        self.current_context_mut().handler_depth -= 1;
         let patch_end = self.emit_jump(OpCode::Saltar, span.clone());
 
         self.patch_handler(patch_handler);
@@ -586,6 +592,7 @@ impl Compiler {
         self.end_scope();
 
         self.emit_opcode(OpCode::PopHandler, span.clone());
+        self.current_context_mut().handler_depth -= 1;
         let patch_end = self.emit_jump(OpCode::Saltar, span.clone());
 
         self.patch_handler(patch_handler);
@@ -619,6 +626,7 @@ impl Compiler {
                     CompileErrorKind::ControlFueraDeLoop("cortala"),
                 )
             })?;
+        self.emit_pop_handlers_to_depth(loop_ctx.handler_depth, span);
         self.emit_unwind_to_depth(loop_ctx.scope_depth, span);
         let patch = self.emit_jump(OpCode::Saltar, span.clone());
         self.current_context_mut()
@@ -639,6 +647,7 @@ impl Compiler {
             .ok_or_else(|| {
                 self.compile_error(span.clone(), CompileErrorKind::ControlFueraDeLoop("sigue"))
             })?;
+        self.emit_pop_handlers_to_depth(loop_ctx.handler_depth, span);
         self.emit_unwind_to_depth(loop_ctx.scope_depth, span);
         self.emit_loop(loop_ctx.continue_target, span.clone());
         Ok(())
@@ -1025,6 +1034,12 @@ impl Compiler {
         }
     }
 
+    fn emit_pop_handlers_to_depth(&mut self, target_depth: usize, span: &Span) {
+        for _ in target_depth..self.current_context().handler_depth {
+            self.emit_opcode(OpCode::PopHandler, span.clone());
+        }
+    }
+
     fn hidden_name(&mut self, base: &str) -> String {
         let counter = self.current_context().hidden_counter;
         self.current_context_mut().hidden_counter += 1;
@@ -1066,10 +1081,12 @@ impl Compiler {
     }
 
     fn push_loop(&mut self, continue_target: usize, scope_depth: u32) {
+        let handler_depth = self.current_context().handler_depth;
         self.current_context_mut().loop_stack.push(LoopContext {
             continue_target,
             break_patches: Vec::new(),
             scope_depth,
+            handler_depth,
         });
     }
 
@@ -1134,6 +1151,7 @@ impl Compiler {
         self.emit_byte(0xFF, span.clone());
         self.emit_byte(0xFF, span.clone());
         self.emit_byte(error_slot, span);
+        self.current_context_mut().handler_depth += 1;
         self.code_len() - 3
     }
 

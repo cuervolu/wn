@@ -1869,6 +1869,66 @@ mod tests {
     }
 
     #[test]
+    fn salir_del_loop_desde_ojo_desactiva_su_handler() {
+        for control in ["sigue", "cortala"] {
+            let vm = run_src(&format!(
+                "wea r = \"\"
+                ojo {{
+                    para (x en [1, 2]) {{
+                        ojo {{ {control} }} cago(e) {{ r = r + \"interno\" }}
+                    }}
+                    1 / 0
+                }} cago(e) {{ r = r + \"externo\" }}",
+            ));
+            assert_eq!(vm.globals["r"], Value::from("externo"), "{control}");
+        }
+    }
+
+    #[test]
+    fn salir_del_loop_desde_ojos_anidados_desactiva_todos_los_handlers() {
+        let vm = run_src(
+            "wea r = \"\"
+            ojo {
+                mientras (verdad) {
+                    ojo {
+                        ojo { cortala } cago(e) { r = r + \"a\" }
+                    } cago(e) { r = r + \"b\" }
+                }
+                1 / 0
+            } cago(e) { r = r + \"externo\" }",
+        );
+        assert_eq!(vm.globals["r"], Value::from("externo"));
+    }
+
+    #[test]
+    fn salir_de_loop_interno_conserva_el_handler_del_ojo() {
+        let vm = run_src(
+            "wea r = \"\"
+            ojo {
+                para (x en [1, 2]) { cortala }
+                1 / 0
+            } cago(e) { r = \"capturado\" }",
+        );
+        assert_eq!(vm.globals["r"], Value::from("capturado"));
+    }
+
+    #[test]
+    fn salir_del_loop_desde_cago_conserva_el_handler_externo() {
+        for control in ["sigue", "cortala"] {
+            let vm = run_src(&format!(
+                "wea r = \"\"
+                ojo {{
+                    para (x en [1, 2]) {{
+                        ojo {{ 1 / 0 }} cago(e) {{ {control} }}
+                    }}
+                    1 / 0
+                }} cago(e) {{ r = \"externo\" }}",
+            ));
+            assert_eq!(vm.globals["r"], Value::from("externo"), "{control}");
+        }
+    }
+
+    #[test]
     fn gc_sweep_limpia_temporales_inaccesibles() {
         let mut vm =
             run_src("wea viva = [1]\ncachai (verdad) { wea tmp = [2, 3]\nwea otro = {\"x\": 9} }");
