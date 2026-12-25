@@ -4,6 +4,7 @@ node_modules
 .cache
 .vercel
 .wrangler
+.cloudflare
 .output
 .nitro
 /dist

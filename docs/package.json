@@ -7,8 +7,8 @@
     "dev": "vite dev",
     "build": "vite build",
     "preview": "vite preview",
-    "deploy": "pnpm run build && wrangler deploy",
-    "cf-typegen": "wrangler types",
+    "deploy": "pnpm run build && cf deploy --prebuilt",
+    "cf-typegen": "cf workers types",
     "types:check": "fumadocs-mdx && tsc --noEmit",
     "postinstall": "fumadocs-mdx",
     "lint": "oxlint"
@@ -37,18 +37,18 @@
     "vite": "^8.4.6"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.72.4",
+    "@cloudflare/vite-plugin": "^2.2.3",
     "@tailwindcss/vite": "^4.3.5",
     "@types/mdx": "^2.0.14",
     "@types/node": "^25.9.13",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "cf": "^1.4.0",
     "oxlint": "^1.99.0",
     "serve": "^14.2.8",
     "srvx": "^0.11.22",
     "tailwindcss": "^4.3.5",
-    "typescript": "^6.0.3",
-    "wrangler": "^4.177.0"
+    "typescript": "^6.0.3"
   }
 }
