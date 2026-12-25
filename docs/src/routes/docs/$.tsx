@@ -1,8 +1,7 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import { createServerFn } from '@tanstack/react-start';
-import { slugsToMarkdownPath, source } from '@/lib/source';
-import browserCollections from 'collections/browser';
+import { docsClient, slugsToMarkdownPath, source } from '@/lib/source';
 import {
   DocsBody,
   DocsDescription,
@@ -14,7 +13,7 @@ import {
 import { baseOptions } from '@/lib/layout.shared';
 import { gitConfig } from '@/lib/shared';
 import { useFumadocsLoader } from 'fumadocs-core/source/client';
-import { Suspense } from 'react';
+import { Suspense, use } from 'react';
 import { useMDXComponents } from '@/components/mdx';
 import { DocsTocCard } from '@/components/docs/toc-card';
 
@@ -23,7 +22,7 @@ export const Route = createFileRoute('/docs/$')({
   loader: async ({ params }) => {
     const slugs = params._splat?.split('/') ?? [];
     const data = await loader({ data: slugs });
-    await clientLoader.preload(data.path);
+    await docsClient.getPage(data.path)?.preload();
     return data;
   },
 });
@@ -38,23 +37,27 @@ const loader = createServerFn({
 
     return {
       path: page.path,
+      title: page.data.title,
+      description: page.data.description,
       markdownUrl: slugsToMarkdownPath(page.slugs).url,
       pageTree: await source.serializePageTree(source.getPageTree()),
     };
   });
 
-const clientLoader = browserCollections.docs.createClientLoader({
-  component(
-    { toc, frontmatter, default: MDX },
-    // you can define props for the component
-    {
-      markdownUrl,
-      path,
-    }: {
-      markdownUrl: string;
-      path: string;
-    },
-  ) {
+type ContentProps = {
+  path: string;
+  title: string;
+  description?: string;
+  markdownUrl: string;
+};
+
+function Content({ path, title, description, markdownUrl }: ContentProps) {
+  const page = docsClient.getPage(path);
+  if (!page) throw new Error(`Página desconocida: ${path}`);
+
+  const { toc } = use(page.load());
+  const MDX = page.body;
+
     return (
       <DocsPage
         className="wn-docs-page"
@@ -64,8 +67,8 @@ const clientLoader = browserCollections.docs.createClientLoader({
         tableOfContent={{ footer: <DocsTocCard /> }}
         tableOfContentPopover={{ footer: <DocsTocCard /> }}
       >
-        <DocsTitle>{frontmatter.title}</DocsTitle>
-        <DocsDescription>{frontmatter.description}</DocsDescription>
+        <DocsTitle>{title}</DocsTitle>
+        <DocsDescription>{description}</DocsDescription>
         <div className="wn-docs-actions">
           <MarkdownCopyButton markdownUrl={markdownUrl}>Copiar Markdown</MarkdownCopyButton>
           <ViewOptionsPopover
@@ -81,16 +84,15 @@ const clientLoader = browserCollections.docs.createClientLoader({
         </DocsBody>
       </DocsPage>
     );
-  },
-});
+}
 
 function Page() {
-  const { pageTree, path, markdownUrl } = useFumadocsLoader(Route.useLoaderData());
+  const { pageTree, ...content } = useFumadocsLoader(Route.useLoaderData());
 
   return (
     <DocsLayout {...baseOptions()} tree={pageTree} containerProps={{ className: 'wn-docs-layout' }}>
-      <Link to={markdownUrl} hidden />
-      <Suspense>{clientLoader.useContent(path, { markdownUrl, path })}</Suspense>
+      <Link to={content.markdownUrl} hidden />
+      <Suspense><Content {...content} /></Suspense>
     </DocsLayout>
   );
 }

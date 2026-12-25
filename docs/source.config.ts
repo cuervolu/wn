@@ -1,30 +1,26 @@
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
+import { defineConfig } from 'fumadocs-mdx/config';
 import { transformerTwoslash } from 'fumadocs-twoslash';
-import { rehypeCodeDefaultOptions, remarkMdxMermaid } from 'fumadocs-core/mdx-plugins';
+import { remarkMdxMermaid } from 'fumadocs-core/mdx-plugins';
+import { rehypeCodeFromHighlighter } from 'fumadocs-core/mdx-plugins/rehype-code.core';
+import { createShikiHighlighter } from 'fumadocs-core/highlight/shiki';
+import { createHighlighter } from 'shiki';
 import wnGrammar from '../grammars/wn.tmLanguage.json';
 
-export const docs = defineDocs({
-  dir: 'content/docs',
-  docs: {
-    postprocess: {
-      includeProcessedMarkdown: true,
-    },
-  },
-});
+const highlighter = createShikiHighlighter(
+  () => createHighlighter({ themes: [], langs: [wnGrammar] }),
+  { themes: { light: 'github-light', dark: 'github-dark' }, defaultColor: false },
+);
 
 export default defineConfig({
   mdxOptions: {
     remarkPlugins: [remarkMdxMermaid],
-    rehypeCodeOptions: {
-      themes: {
-        light: 'github-light',
-        dark: 'github-dark',
-      },
-      transformers: [
-        ...(rehypeCodeDefaultOptions.transformers ?? []),
-        transformerTwoslash(),
-      ],
-      langs: ['js', 'jsx', 'ts', 'tsx', wnGrammar],
-    },
+    rehypeCodeOptions: false,
+    rehypePlugins: (v) => [
+      () =>
+        rehypeCodeFromHighlighter(({ transformers }) =>
+          highlighter.override({ transformers: [...transformers, transformerTwoslash()] }),
+        ),
+      ...v,
+    ],
   },
 });

@@ -195,21 +195,16 @@ textarea {
 
 #nd-toc nav,
 #nd-toc [role='navigation'] {
-  border-left: 1px solid var(--color-fd-border);
   margin-top: 0.8rem;
 }
 
 #nd-toc a {
-  border-left: 2px solid transparent;
   color: var(--color-fd-muted-foreground);
-  margin-left: -1px;
-  padding-left: 0.9rem;
-  transition: color 0.15s ease, border-color 0.15s ease;
+  transition: color 0.15s ease;
 }
 
 #nd-toc a:hover,
 #nd-toc a[data-active='true'] {
-  border-left-color: var(--wn-docs-blue);
   color: var(--wn-docs-blue);
 }
 
@@ -1615,4 +1610,17 @@ textarea {
   .wn-ribbon__track {
     animation: none;
   }
+}
+
+.pele {
+  --pele-font: var(--font-sans);
+  --pele-font-mono: var(--font-mono);
+  --pele-bg: var(--color-fd-background);
+  --pele-fg: var(--color-fd-foreground);
+  --pele-muted: var(--color-fd-muted-foreground);
+  --pele-line: var(--color-fd-muted-foreground);
+  --pele-surface: var(--color-fd-card);
+  --pele-surface-alt: var(--color-fd-secondary);
+  --pele-border: var(--color-fd-border);
+  --pele-accent: var(--color-fd-primary);
 }
