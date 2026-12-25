@@ -37,7 +37,7 @@
     "vite": "^8.4.6"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.72.4",
+    "@cloudflare/vite-plugin": "^2.2.3",
     "@tailwindcss/vite": "^4.3.5",
     "@types/mdx": "^2.0.14",
     "@types/node": "^25.9.13",
