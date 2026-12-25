@@ -34,7 +34,7 @@
 		"globals": "^17.15.1",
 		"mdsvex": "^0.12.8",
 		"prettier": "^3.10.3",
-		"prettier-plugin-svelte": "^3.5.2",
+		"prettier-plugin-svelte": "^4.2.0",
 		"prettier-plugin-tailwindcss": "^0.7.4",
 		"shiki": "^4.8.2",
 		"svelte": "^5.63.0",
