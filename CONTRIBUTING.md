@@ -102,7 +102,7 @@ El alcance es opcional pero recomendado cuando el cambio está acotado a una par
    cargo fmt --check
    ```
 4. Si modificaste el lexer, parser, o AST, corre `cargo nextest run` y revisa los snapshots con `cargo insta review`. Los archivos `.snap` actualizados van en el mismo commit.
-5. Usa el PR template. El CHANGELOG se genera automáticamente, no edites `CHANGELOG.md` manualmente.
+5. Usa el PR template. No edites `CHANGELOG.md`: se actualiza al preparar cada release.
 
 ## Estilo de código
 

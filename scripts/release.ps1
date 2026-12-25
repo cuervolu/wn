@@ -113,6 +113,14 @@ function Assert-VersionMatchesCargo ([string]$tag) {
     }
 }
 
+function Assert-ChangelogSection ([string]$tag) {
+    $version = $tag -replace '^v', ''
+
+    if (-not (Select-String -Path CHANGELOG.md -SimpleMatch "## [$version]" -Quiet)) {
+        Write-Fatal "CHANGELOG.md no tiene la sección $tag. Sin ella, la release sale sin notas."
+    }
+}
+
 function Assert-RemoteExists {
     $null = & git remote get-url origin 2>&1
     if ($LASTEXITCODE -ne 0) {
@@ -128,6 +136,7 @@ function Invoke-Create ([string]$tag) {
     Assert-MainBranch
     Assert-InSyncWithOrigin
     Assert-VersionMatchesCargo $tag
+    Assert-ChangelogSection    $tag
 
     Write-Section "Creando tag $tag"
 

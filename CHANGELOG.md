@@ -4,9 +4,6 @@ Acá están todos los cambios importantes del proyecto, mi chanchito.
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-## [No publicado]
-
-
 ## [0.3.0] - 2026-07-15
 
 Esta es la release grande del ciclo: se acabo el interprete tree-walking, WN++ ahora compila a bytecode y corre en una VM propia. Junto con eso llega el sistema de modulos y la primera version de la biblioteca estándar.
@@ -129,7 +126,6 @@ Esta es la release grande del ciclo: se acabo el interprete tree-walking, WN++ a
 - Agregar cliff.toml para generar el registro de cambios por @cuervolu
 
 
-[unreleased]: https://github.com/cuervolu/wn/compare/v0.3.0..HEAD
 [0.3.0]: https://github.com/cuervolu/wn/compare/v0.2.1..v0.3.0
 [0.2.1]: https://github.com/cuervolu/wn/compare/wn-v0.1.0..v0.2.1
 [wn-v0.1.0]: https://github.com/cuervolu/wn/compare/piola-core-v0.1.0..wn-v0.1.0

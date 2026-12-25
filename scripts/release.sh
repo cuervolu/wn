@@ -3,8 +3,9 @@
 #
 # Flujo correcto antes de ejecutar create:
 #   1. Actualiza version = "X.Y.Z" en Cargo.toml
-#   2. Actualiza CHANGELOG.md
-#   3. Commitea y pushea a main
+#   2. Agrega la sección con: task changelog -- vX.Y.Z
+#   3. Revisa las notas con: task release:notes -- vX.Y.Z
+#   4. Lleva los cambios a main con un PR
 #
 # Recién ahí:
 #   ./scripts/release.sh create vX.Y.Z
@@ -77,6 +78,13 @@ check_version_matches_cargo() {
         error "El tag $tag no coincide con la versión en Cargo.toml ($workspace_version)."
 }
 
+check_changelog_section() {
+    local tag="$1"
+
+    grep -qF "## [${tag#v}]" CHANGELOG.md ||
+        error "CHANGELOG.md no tiene la sección $tag. Sin ella, la release sale sin notas."
+}
+
 check_remote_exists() {
     git remote get-url origin > /dev/null 2>&1 ||
         error "No hay remote 'origin' configurado."
@@ -94,6 +102,7 @@ cmd_create() {
     check_main_branch
     check_in_sync_with_origin
     check_version_matches_cargo "$tag"
+    check_changelog_section "$tag"
 
     section "Creando tag $tag"
 
