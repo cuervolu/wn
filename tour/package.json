@@ -19,7 +19,7 @@
 		"@eslint/compat": "^2.1.1",
 		"@eslint/js": "^10.0.1",
 		"@skeletonlabs/skeleton": "^4.15.2",
-		"@skeletonlabs/skeleton-svelte": "^4.15.2",
+		"@skeletonlabs/skeleton-svelte": "^5.0.7",
 		"@sveltejs/adapter-cloudflare": "^10.1.0",
 		"@sveltejs/kit": "^3.7.0",
 		"@sveltejs/load-config": "^0.2.2",
